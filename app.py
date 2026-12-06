@@ -114,7 +114,7 @@ def login():
     return redirect(url_for("dashboard"))
 
 
-@app.route("/logout")
+@app.route("/logout", methods=["POST"])
 def logout():
     session.clear()
     return redirect(url_for("home"))
