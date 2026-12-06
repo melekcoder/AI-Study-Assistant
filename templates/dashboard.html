@@ -1,51 +1,8 @@
-<!DOCTYPE html>
-<html lang="tr">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Dashboard - AI Study Assistant</title>
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
-    <style>
-        body {
-            background-color: #0d0b18; 
-            color: #e2e1e9; 
-            margin: 0;
-            padding: 0;
-        }
-        .TumEkran {
-            display: flex;
-            height: 100vh;
-        }
-        .SolMenu {
-            width: 250px;
-            background-color: #110e25; 
-            padding: 20px;
-            border-right: 2px solid #a40ae0; 
-        }
-        .MenuBaslik {
-            font-size: 20px;
-            font-weight: bold;
-            color: #ffffff;
-            margin-bottom: 30px;
-            text-align: center;
-        }
-        .SolMenu a {
-            display: block;
-            color: #b5b3bc;
-            text-decoration: none;
-            padding: 12px;
-            margin-bottom: 10px;
-            border-radius: 5px;
-        }
-        .SolMenu a:hover {
-            color: #ffffff;
-            background-color: #231c44;
-            border-left: 4px solid #8a2be2;
-        }
-        .SagIcerik {
-            flex: 1; 
-            padding: 40px;
-        }
+{% extends "base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block stil %}
         .HosGeldinKarti {
             background: linear-gradient(135deg, #16122c, #231c44);
             border: 1px solid rgba(138, 43, 226, 0.3);
@@ -108,25 +65,9 @@
             border-bottom: 1px solid rgba(138, 43, 226, 0.1) !important;
             vertical-align: middle;
         }
-    </style>
-</head>
-<body>
-   
-    <div class="TumEkran">
-        
-        <div class="SolMenu">
-            <div class="MenuBaslik">🧠 AI Study Assist</div>
-            
-            <a href="/dashboard">🏠 Dashboard</a>
-            <a href="/derslerim">📚 Derslerim</a>
-            <a href="/ai_sohbet">🤖 AI Sohbet</a>
-            <a href="#">⚙️ Ayarlar</a>
-            
-            <br><br>
-            <a href="{{ url_for('logout') }}" style="color: #ff4d6d;">🚪 Çıkış Yap</a>
-        </div>
+   {% endblock %}
 
-        <div class="SagIcerik">
+{% block icerik %}
             
             <div class="HosGeldinKarti">
                 <h2>Hoş Geldin, {{ kullanici_adi }}! 👋</h2>
@@ -178,9 +119,4 @@
                 </table>
             </div>
 
-        </div> 
-
-    </div> 
-
-</body>
-</html>
+       {% endblock %}
