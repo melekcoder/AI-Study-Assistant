@@ -42,6 +42,7 @@
                 <label for="content">Not İçeriği</label>
                 <textarea id="content" name="content" maxlength="20000" placeholder="Ders notlarını buraya yaz veya yapıştır..."></textarea>
                 <button type="submit" class="Btn">➕ Not Ekle</button>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             </form>
 
             <h4 class="mt-4">📝 Notlarım ({{ notlar|length }})</h4>
@@ -58,6 +59,7 @@
                         <a class="Btn BtnKucuk" href="{{ url_for('not_duzenle', not_id=n.id) }}">✏️ Düzenle</a>
                         <form action="{{ url_for('not_sil', not_id=n.id) }}" method="POST"
                               onsubmit="return confirm('Bu not silinecek. Emin misin?');">
+                              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="Btn BtnKucuk BtnSil">Sil</button>
                         </form>
                     </div>
@@ -68,4 +70,4 @@
                 📭 Bu derse henüz not eklemedin. Yukarıdaki formdan ilk notunu ekle.
             </div>
             {% endif %}
-       {% endblock %}
+       

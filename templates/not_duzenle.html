@@ -32,5 +32,6 @@
                 <textarea id="content" name="content" maxlength="20000">{{ icerik }}</textarea>
                 <button type="submit" class="Btn">💾 Kaydet</button>
                 <a class="Btn BtnIptal" href="{{ url_for('ders_detay', ders_id=ders.id) }}">İptal</a>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
             </form>
            {% endblock %}

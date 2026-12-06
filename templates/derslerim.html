@@ -32,6 +32,7 @@
             {% endif %}
 
             <form class="DersFormu" action="{{ url_for('derslerim') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div>
                     <label for="name">Ders Adı *</label>
                     <input type="text" id="name" name="name" maxlength="100" placeholder="Örn: Web Programlama" required>
@@ -54,6 +55,7 @@
                     <form action="{{ url_for('ders_sil', ders_id=ders.id) }}" method="POST"
                           onsubmit="return confirm('Bu ders ve içindeki notlar silinecek. Emin misin?');">
                         <button type="submit" class="Sil">Sil</button>
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                     </form>
                     <h3><a class="DersLink" href="{{ url_for('ders_detay', ders_id=ders.id) }}">{{ ders.name }}</a></h3>
                     <p><strong>Eğitmen:</strong> {{ ders.instructor or "—" }}</p>

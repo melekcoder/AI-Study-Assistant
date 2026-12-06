@@ -7,14 +7,14 @@ from flask import (Flask, render_template, request, redirect,
                    url_for, session, abort)
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
+from flask_wtf.csrf import CSRFProtect
 
 load_dotenv()
 
 app = Flask(__name__)
 
-
 app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
-
+csrf = CSRFProtect(app)
 DB_YOLU = os.path.join(app.root_path, "database.db")
 
 
