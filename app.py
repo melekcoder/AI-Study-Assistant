@@ -1,16 +1,19 @@
 import os
+import secrets
 import sqlite3
 from functools import wraps
 
 from flask import (Flask, render_template, request, redirect,
                    url_for, session, abort)
 from werkzeug.security import generate_password_hash, check_password_hash
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)
 
-# Oturum çerezini imzalamak için gizli anahtar.
-# Gerçek ortamda SECRET_KEY ortam değişkeni olarak verilecek (koda yazma!).
-app.secret_key = os.environ.get("SECRET_KEY", "gelistirme-icin-gecici-anahtar")
+
+app.secret_key = os.environ.get("SECRET_KEY") or secrets.token_hex(32)
 
 DB_YOLU = os.path.join(app.root_path, "database.db")
 
@@ -74,7 +77,7 @@ def register():
         )
         baglanti.commit()
     except sqlite3.IntegrityError:
-        # username veya email UNIQUE kuralına takıldı
+      
         return render_template(
             "register.html",
             hata="Bu kullanıcı adı veya e-posta zaten kayıtlı.")
@@ -99,7 +102,7 @@ def login():
         "SELECT * FROM users WHERE email = ?", (email,)).fetchone()
     baglanti.close()
 
-    # Hangisinin yanlış olduğunu söylemiyoruz (güvenlik için tek mesaj)
+  
     if kullanici is None or not check_password_hash(
             kullanici["password_hash"], sifre):
         return render_template("login.html",
@@ -120,7 +123,7 @@ def logout():
 @app.route("/dashboard")
 @login_required
 def dashboard():
-    # aktif_ders artık gerçek; ai_ozet ve calisma_saati hâlâ örnek (TODO)
+   
     istatistikler = {
         "aktif_ders": len(dersleri_getir(session["user_id"])),
         "ai_ozet": 12,
@@ -196,7 +199,6 @@ def derslerim():
             )
             baglanti.commit()
             baglanti.close()
-            # POST sonrası yönlendir: sayfa yenilenince form tekrar gönderilmesin
             return redirect(url_for("derslerim"))
 
     return render_template("derslerim.html",
@@ -208,8 +210,6 @@ def derslerim():
 def ders_sil(ders_id):
     user_id = session["user_id"]
     baglanti = get_db()
-    # Önce dersin notları (foreign key yüzünden), sonra ders.
-    # İki sorguda da user_id kontrolü var: başkasının dersini silemezsin.
     baglanti.execute(
         "DELETE FROM notes WHERE course_id = ? AND user_id = ?",
         (ders_id, user_id))
@@ -221,12 +221,9 @@ def ders_sil(ders_id):
     return redirect(url_for("derslerim"))
 
 
-# ---------------------------------------------------------------- NOTLAR
-# Güvenlik kuralı: her sorguda user_id kontrolü var. Başka kullanıcının
-# ders/notuna ulaşmaya çalışan biri 404 alır (var olup olmadığını bile öğrenmez).
 
 BASLIK_MAX = 150
-ICERIK_MAX = 20000  # yapay zekâ özeti için de makul bir üst sınır
+ICERIK_MAX = 20000  
 
 
 def ders_getir(ders_id, user_id):
@@ -282,7 +279,6 @@ def ders_detay(ders_id):
             return redirect(url_for("ders_detay", ders_id=ders_id))
 
     baglanti = get_db()
-    # 'localtime': kayıt UTC tutulur, gösterirken bilgisayarın saatine çevrilir
     notlar = baglanti.execute(
         """
         SELECT id, title, content,
@@ -346,7 +342,6 @@ def not_sil(not_id):
 @app.route("/ai_sohbet")
 @login_required
 def ai_sohbet():
-    # TODO: gerçek yapay zeka entegrasyonu en son adım
     ornek_konusma = [
         {
             "gonderen": "kullanici",
@@ -369,4 +364,5 @@ def ai_sohbet():
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    debug_modu = os.environ.get("FLASK_DEBUG") == "1"
+    app.run(debug=debug_modu)
