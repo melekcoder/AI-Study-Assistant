@@ -89,8 +89,6 @@ def register():
         return render_template(
             "register.html",
             hata="Bu kullanıcı adı veya e-posta zaten kayıtlı.")
-    finally:
-
     return redirect(url_for("login", kayit="ok"))
 
 
