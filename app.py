@@ -126,38 +126,49 @@ def logout():
 
 @app.route("/dashboard")
 @login_required
+
 def dashboard():
-   
+    user_id = session["user_id"]
+    baglanti = get_db()
+
+    # Kutular: ders sayısı ve ortalama ilerleme
+    ozet = baglanti.execute(
+        """
+        SELECT COUNT(*) AS ders_sayisi,
+               COALESCE(ROUND(AVG(progress)), 0) AS ort_ilerleme
+        FROM courses
+        WHERE user_id = ?
+        """,
+        (user_id,)).fetchone()
+
+    # Kutu: toplam not sayısı
+    not_sayisi = baglanti.execute(
+        "SELECT COUNT(*) FROM notes WHERE user_id = ?",
+        (user_id,)).fetchone()[0]
+
+    # Tablo: en son çalışılan 5 ders
+    son_dersler = baglanti.execute(
+        """
+        SELECT c.id, c.name, c.progress,
+               COUNT(n.id) AS not_sayisi,
+               datetime(MAX(n.created_at), 'localtime') AS son_not
+        FROM courses c
+        LEFT JOIN notes n ON n.course_id = c.id
+        WHERE c.user_id = ?
+        GROUP BY c.id
+        ORDER BY COALESCE(MAX(n.created_at), c.created_at) DESC, c.id DESC
+        LIMIT 5
+        """,
+        (user_id,)).fetchall()
+
     istatistikler = {
-        "aktif_ders": len(dersleri_getir(session["user_id"])),
-        "ai_ozet": 12,
-        "calisma_saati": 5
+        "aktif_ders": ozet["ders_sayisi"],
+        "toplam_not": not_sayisi,
+        "ort_ilerleme": int(ozet["ort_ilerleme"]),
     }
-    son_dersler = [
-        {
-            "ad": "Nesne Yönelimli Programlama (C++)",
-            "zaman": "10 dakika önce",
-            "ozet": "Polimorfizm Özet Dosyası",
-            "durum": "Tamamlandı"
-        },
-        {
-            "ad": "Fizik 1 (Mekanik)",
-            "zaman": "Dün",
-            "ozet": "Newton Kanunları Formülleri",
-            "durum": "İşleniyor"
-        },
-        {
-            "ad": "Web Tasarımı ve Programlama",
-            "zaman": "2 gün önce",
-            "ozet": "Flask Rotaları Giriş",
-            "durum": "Tamamlandı"
-        }
-    ]
     return render_template("dashboard.html", istatistik=istatistikler,
                            dersler=son_dersler,
                            kullanici_adi=session["username"])
-
-
 def dersleri_getir(user_id):
     """Giriş yapan kullanıcının derslerini, not sayısıyla birlikte getirir."""
     baglanti = get_db()

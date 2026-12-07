@@ -65,6 +65,8 @@
             border-bottom: 1px solid rgba(138, 43, 226, 0.1) !important;
             vertical-align: middle;
         }
+                .custom-table a { color: #e2e1e9; text-decoration: none; }
+        .custom-table a:hover { color: #bc13fe; }
    {% endblock %}
 
 {% block icerik %}
@@ -75,13 +77,13 @@
             </div>
 
             <div class="IstatistikSatiri">
-                <div class="Kutu">
-                    <h3>{{ istatistik.aktif_ders }}</h3>
-                    <p>Aktif Ders Sayısı</p>
+                                <div class="Kutu">
+                    <h3>{{ istatistik.toplam_not }}</h3>
+                    <p>Toplam Not</p>
                 </div>
                 <div class="Kutu">
-                    <h3>{{ istatistik.ai_ozet }}</h3>
-                    <p>Oluşturulan AI Özeti</p>
+                    <h3>%{{ istatistik.ort_ilerleme }}</h3>
+                    <p>Ortalama İlerleme</p>
                 </div>
                 <div class="Kutu">
                     <h3>{{ istatistik.calisma_saati }}</h3>
@@ -92,27 +94,31 @@
             <div class="TabloAlani">
                 <h4>📚 Son Çalışılan Dersler</h4>
                 <table class="table table-dark table-hover custom-table mb-0">
-                    <thead>
+                                       <thead>
                         <tr>
                             <th>Ders Adı</th>
-                            <th>Son İşlem</th>
-                            <th>Yapay Zeka Özeti</th>
+                            <th>Son Not</th>
+                            <th>Not Sayısı</th>
                             <th>Durum</th>
                         </tr>
                     </thead>
                     <tbody>
                         {% for ders in dersler %}
                         <tr>
-                            <td>{{ ders.ad }}</td>
-                            <td>{{ ders.zaman }}</td>
-                            <td>{{ ders.ozet }}</td>
+                            <td><a href="{{ url_for('ders_detay', ders_id=ders.id) }}">{{ ders.name }}</a></td>
+                            <td>{{ ders.son_not[:16] if ders.son_not else "Henüz not yok" }}</td>
+                            <td>{{ ders.not_sayisi }}</td>
                             <td>
-                                {% if ders.durum == "Tamamlandı" %}
+                                {% if ders.progress == 100 %}
                                     <span class="badge bg-success">Tamamlandı</span>
                                 {% else %}
-                                    <span class="badge bg-warning text-dark">İşleniyor</span>
+                                    <span class="badge bg-warning text-dark">%{{ ders.progress }}</span>
                                 {% endif %}
                             </td>
+                        </tr>
+                        {% else %}
+                        <tr>
+                            <td colspan="4">Henüz ders eklemedin. <a href="{{ url_for('derslerim') }}">İlk dersini ekle →</a></td>
                         </tr>
                         {% endfor %}
                     </tbody>
