@@ -4,7 +4,7 @@ import sqlite3
 from functools import wraps
 
 from flask import (Flask, render_template, request, redirect,
-                   url_for, session, abort)
+                   url_for, session, abort, g)
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 from flask_wtf.csrf import CSRFProtect
@@ -19,18 +19,26 @@ DB_YOLU = os.path.join(app.root_path, "database.db")
 
 
 def get_db():
-    baglanti = sqlite3.connect(DB_YOLU)
-    baglanti.row_factory = sqlite3.Row  # sütunlara isimle erişmek için
-    baglanti.execute("PRAGMA foreign_keys = ON")
-    return baglanti
+    if "db" not in g:
+        g.db = sqlite3.connect(DB_YOLU)
+        g.db.row_factory = sqlite3.Row  # sütunlara isimle erişmek için
+        g.db.execute("PRAGMA foreign_keys = ON")
+    return g.db
+
+
+@app.teardown_appcontext
+def close_db(hata=None):
+    db = g.pop("db", None)
+    if db is not None:
+        db.close()
 
 
 def init_db():
-    baglanti = get_db()
-    with open(os.path.join(app.root_path, "schema.sql"), encoding="utf-8") as f:
-        baglanti.executescript(f.read())
-    baglanti.commit()
-    baglanti.close()
+    with app.app_context():
+        baglanti = get_db()
+        with open(os.path.join(app.root_path, "schema.sql"), encoding="utf-8") as f:
+            baglanti.executescript(f.read())
+        baglanti.commit()
 
 
 init_db()
@@ -82,7 +90,6 @@ def register():
             "register.html",
             hata="Bu kullanıcı adı veya e-posta zaten kayıtlı.")
     finally:
-        baglanti.close()
 
     return redirect(url_for("login", kayit="ok"))
 
@@ -100,7 +107,6 @@ def login():
     baglanti = get_db()
     kullanici = baglanti.execute(
         "SELECT * FROM users WHERE email = ?", (email,)).fetchone()
-    baglanti.close()
 
   
     if kullanici is None or not check_password_hash(
@@ -169,7 +175,6 @@ def dersleri_getir(user_id):
         """,
         (user_id,),
     ).fetchall()
-    baglanti.close()
     return satirlar
 
 
@@ -198,7 +203,6 @@ def derslerim():
                 (user_id, ad, hoca or None, int(ilerleme_metni)),
             )
             baglanti.commit()
-            baglanti.close()
             return redirect(url_for("derslerim"))
 
     return render_template("derslerim.html",
@@ -217,7 +221,6 @@ def ders_sil(ders_id):
         "DELETE FROM courses WHERE id = ? AND user_id = ?",
         (ders_id, user_id))
     baglanti.commit()
-    baglanti.close()
     return redirect(url_for("derslerim"))
 
 
@@ -231,7 +234,6 @@ def ders_getir(ders_id, user_id):
     ders = baglanti.execute(
         "SELECT * FROM courses WHERE id = ? AND user_id = ?",
         (ders_id, user_id)).fetchone()
-    baglanti.close()
     return ders
 
 
@@ -240,7 +242,6 @@ def not_getir(not_id, user_id):
     satir = baglanti.execute(
         "SELECT * FROM notes WHERE id = ? AND user_id = ?",
         (not_id, user_id)).fetchone()
-    baglanti.close()
     return satir
 
 
@@ -275,7 +276,6 @@ def ders_detay(ders_id):
                 "VALUES (?, ?, ?, ?)",
                 (user_id, ders_id, baslik, icerik))
             baglanti.commit()
-            baglanti.close()
             return redirect(url_for("ders_detay", ders_id=ders_id))
 
     baglanti = get_db()
@@ -288,7 +288,6 @@ def ders_detay(ders_id):
         ORDER BY created_at DESC, id DESC
         """,
         (ders_id, user_id)).fetchall()
-    baglanti.close()
 
     return render_template("ders_detay.html", ders=ders, notlar=notlar,
                            hata=hata)
@@ -316,7 +315,6 @@ def not_duzenle(not_id):
                 "WHERE id = ? AND user_id = ?",
                 (baslik, icerik, not_id, user_id))
             baglanti.commit()
-            baglanti.close()
             return redirect(url_for("ders_detay", ders_id=kayit["course_id"]))
 
     ders = ders_getir(kayit["course_id"], user_id)
@@ -335,7 +333,6 @@ def not_sil(not_id):
     baglanti.execute("DELETE FROM notes WHERE id = ? AND user_id = ?",
                      (not_id, user_id))
     baglanti.commit()
-    baglanti.close()
     return redirect(url_for("ders_detay", ders_id=kayit["course_id"]))
 
 
