@@ -207,20 +207,17 @@ def derslerim():
                            tum_dersler=dersleri_getir(user_id), hata=hata)
 
 
+
 @app.route("/ders_sil/<int:ders_id>", methods=["POST"])
 @login_required
 def ders_sil(ders_id):
     user_id = session["user_id"]
     baglanti = get_db()
     baglanti.execute(
-        "DELETE FROM notes WHERE course_id = ? AND user_id = ?",
-        (ders_id, user_id))
-    baglanti.execute(
         "DELETE FROM courses WHERE id = ? AND user_id = ?",
         (ders_id, user_id))
     baglanti.commit()
     return redirect(url_for("derslerim"))
-
 
 
 BASLIK_MAX = 150
