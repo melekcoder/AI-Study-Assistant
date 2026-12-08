@@ -16,6 +16,7 @@
         .Cikis { display: block; width: 100%; text-align: left; background: none; border: none; color: #ff4d6d; padding: 12px; border-radius: 5px; font: inherit; cursor: pointer; }
         .Cikis:hover { background-color: #231c44; }
         .SagIcerik { flex: 1; padding: 40px; overflow-y: auto; }
+        .FlashMesaj { background-color: rgba(255, 77, 109, 0.12); border: 1px solid #ff4d6d; color: #ff8fa3; border-radius: 6px; padding: 10px 14px; margin-bottom: 20px; font-size: 14px; }
 
         /* Bu sayfaya özel  */
         {% block stil %}{% endblock %}
@@ -40,7 +41,11 @@
         </div>
 
         <div class="SagIcerik">
-            {% block icerik %}{% endblock %}
+            {% block icerik %}
+            {% for mesaj in get_flashed_messages() %}
+            <div class="FlashMesaj">{{ mesaj }}</div>
+            {% endfor %}
+            {% endblock %}
         </div>
     </div>
 </body>

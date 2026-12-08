@@ -4,10 +4,12 @@ import sqlite3
 from functools import wraps
 
 from flask import (Flask, render_template, request, redirect,
-                   url_for, session, abort, g)
+                   url_for, session, abort, g, flash)
 from werkzeug.security import generate_password_hash, check_password_hash
 from dotenv import load_dotenv
 from flask_wtf.csrf import CSRFProtect
+
+import ai
 
 load_dotenv()
 
@@ -42,8 +44,6 @@ def init_db():
 
 
 init_db()
-
-
 def login_required(view):
     """Giriş yapmamış kullanıcıyı login sayfasına gönderir."""
     @wraps(view)
@@ -126,7 +126,6 @@ def logout():
 
 @app.route("/dashboard")
 @login_required
-
 def dashboard():
     user_id = session["user_id"]
     baglanti = get_db()
@@ -287,7 +286,7 @@ def ders_detay(ders_id):
     baglanti = get_db()
     notlar = baglanti.execute(
         """
-        SELECT id, title, content,
+        SELECT id, title, content, summary,
                datetime(created_at, 'localtime') AS tarih
         FROM notes
         WHERE course_id = ? AND user_id = ?
@@ -295,8 +294,9 @@ def ders_detay(ders_id):
         """,
         (ders_id, user_id)).fetchall()
 
+    acik_not = request.args.get("acik", type=int)
     return render_template("ders_detay.html", ders=ders, notlar=notlar,
-                           hata=hata)
+                           hata=hata, acik_not=acik_not)
 
 
 @app.route("/not/<int:not_id>/duzenle", methods=["GET", "POST"])
@@ -317,7 +317,7 @@ def not_duzenle(not_id):
         if hata is None:
             baglanti = get_db()
             baglanti.execute(
-                "UPDATE notes SET title = ?, content = ? "
+             "UPDATE notes SET title = ?, content = ?, summary = NULL "
                 "WHERE id = ? AND user_id = ?",
                 (baslik, icerik, not_id, user_id))
             baglanti.commit()
@@ -340,6 +340,31 @@ def not_sil(not_id):
                      (not_id, user_id))
     baglanti.commit()
     return redirect(url_for("ders_detay", ders_id=kayit["course_id"]))
+
+@app.route("/not/<int:not_id>/ozetle", methods=["POST"])
+@login_required
+def not_ozetle(not_id):
+    user_id = session["user_id"]
+    kayit = not_getir(not_id, user_id)
+    if kayit is None:
+        abort(404)
+
+    icerik = (kayit["content"] or "").strip()
+    if not icerik:
+        flash("Bu notun içeriği boş, özetlenecek bir şey yok.")
+    else:
+        try:
+            ozet = ai.ozetle(f"Başlık: {kayit['title']}\n\n{icerik}")
+            baglanti = get_db()
+            baglanti.execute(
+                "UPDATE notes SET summary = ? WHERE id = ? AND user_id = ?",
+                (ozet, not_id, user_id))
+            baglanti.commit()
+        except ai.AIHatasi as hata:
+            flash(str(hata))
+
+    return redirect(url_for("ders_detay", ders_id=kayit["course_id"],
+                            acik=not_id, _anchor=f"not-{not_id}"))
 
 
 @app.route("/ai_sohbet")

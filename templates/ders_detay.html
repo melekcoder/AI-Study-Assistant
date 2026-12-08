@@ -20,6 +20,9 @@
         .NotKarti .Tarih { color: #b5b3bc; font-weight: normal; font-size: 13px; white-space: nowrap; }
         .NotKarti .Icerik { white-space: pre-wrap; word-wrap: break-word; color: #d5d3dc; margin: 14px 0; line-height: 1.6; }
         .NotKarti .Islemler { display: flex; gap: 10px; align-items: center; }
+        .AiOzet { background-color: rgba(138, 43, 226, 0.1); border-left: 3px solid #8a2be2; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; }
+        .AiOzetBaslik { font-weight: 600; color: #bc13fe; margin-bottom: 6px; }
+        .AiOzetMetin { white-space: pre-wrap; color: #e2e1e9; line-height: 1.6; }
         .BosDurum { background-color: #16122c; border: 1px dashed rgba(138, 43, 226, 0.4); border-radius: 12px; padding: 30px; text-align: center; color: #b5b3bc; margin-top: 20px; }
         .FormHata { background-color: rgba(255, 77, 109, 0.12); border: 1px solid #ff4d6d; color: #ff8fa3; border-radius: 6px; padding: 10px 14px; margin-top: 20px; font-size: 14px; }
     {% endblock %}
@@ -49,14 +52,25 @@
 
             {% if notlar %}
                 {% for n in notlar %}
-                <details class="NotKarti">
+                                <details class="NotKarti" id="not-{{ n.id }}" {% if n.id == acik_not %}open{% endif %}>
                     <summary>
                         <span>{{ n.title }}</span>
                         <span class="Tarih">{{ n.tarih[:16] }}</span>
                     </summary>
                     <div class="Icerik">{{ n.content or "(içerik yok)" }}</div>
+                    {% if n.summary %}
+                    <div class="AiOzet">
+                        <div class="AiOzetBaslik">🤖 AI Özeti</div>
+                        <div class="AiOzetMetin">{{ n.summary }}</div>
+                    </div>
+                    {% endif %}
                     <div class="Islemler">
                         <a class="Btn BtnKucuk" href="{{ url_for('not_duzenle', not_id=n.id) }}">✏️ Düzenle</a>
+                        <form action="{{ url_for('not_ozetle', not_id=n.id) }}" method="POST"
+                              onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = '⏳ Özetleniyor...';">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="Btn BtnKucuk">🤖 {{ "Yeniden özetle" if n.summary else "Özetle" }}</button>
+                        </form>
                         <form action="{{ url_for('not_sil', not_id=n.id) }}" method="POST"
                               onsubmit="return confirm('Bu not silinecek. Emin misin?');">
                               <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
