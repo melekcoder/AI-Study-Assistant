@@ -41,11 +41,10 @@
         </div>
 
         <div class="SagIcerik">
-            {% block icerik %}
             {% for mesaj in get_flashed_messages() %}
             <div class="FlashMesaj">{{ mesaj }}</div>
             {% endfor %}
-            {% endblock %}
+            {% block icerik %}{% endblock %}
         </div>
     </div>
 </body>
