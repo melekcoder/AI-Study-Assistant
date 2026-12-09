@@ -145,6 +145,9 @@ def dashboard():
         "SELECT COUNT(*) FROM notes WHERE user_id = ?",
         (user_id,)).fetchone()[0]
 
+    ozet_sayisi = baglanti.execute(
+        "SELECT COUNT(summary) FROM notes WHERE user_id = ?",
+        (user_id,)).fetchone()[0]
     # Tablo: en son çalışılan 5 ders
     son_dersler = baglanti.execute(
         """
