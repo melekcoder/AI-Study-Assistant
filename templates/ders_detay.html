@@ -64,12 +64,23 @@
                         <div class="AiOzetMetin">{{ n.summary }}</div>
                     </div>
                     {% endif %}
+                    {% if n.questions %}
+                    <div class="AiSorular">
+                        <div class="AiSorularBaslik">🤖 Sınav Soruları</div>
+                        <div class="AiSorularMetin">{{ n.questions }}</div>
+                    </div>
+                    {% endif %}
                     <div class="Islemler">
                         <a class="Btn BtnKucuk" href="{{ url_for('not_duzenle', not_id=n.id) }}">✏️ Düzenle</a>
                         <form action="{{ url_for('not_ozetle', not_id=n.id) }}" method="POST"
                               onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = '⏳ Özetleniyor...';">
                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                             <button type="submit" class="Btn BtnKucuk">🤖 {{ "Yeniden özetle" if n.summary else "Özetle" }}</button>
+                        </form>
+                        <form action="{{ url_for('not_soru_uret', not_id=n.id) }}" method="POST"
+                              onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = '⏳ Hazırlanıyor...';">
+                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                            <button type="submit" class="Btn BtnKucuk">🎯 {{ "Yeni sorular" if n.questions else "Soru üret" }}</button>
                         </form>
                         <form action="{{ url_for('not_sil', not_id=n.id) }}" method="POST"
                               onsubmit="return confirm('Bu not silinecek. Emin misin?');">

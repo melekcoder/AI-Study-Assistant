@@ -291,7 +291,7 @@ def ders_detay(ders_id):
     baglanti = get_db()
     notlar = baglanti.execute(
         """
-        SELECT id, title, content, summary,
+        SELECT id, title, content, summary, questions,
                datetime(created_at, 'localtime') AS tarih
         FROM notes
         WHERE course_id = ? AND user_id = ?
@@ -322,7 +322,7 @@ def not_duzenle(not_id):
         if hata is None:
             baglanti = get_db()
             baglanti.execute(
-             "UPDATE notes SET title = ?, content = ?, summary = NULL "
+             "UPDATE notes SET title = ?, content = ?, summary = NULL, questions = NULL "
                 "WHERE id = ? AND user_id = ?",
                 (baslik, icerik, not_id, user_id))
             baglanti.commit()
@@ -371,6 +371,32 @@ def not_ozetle(not_id):
     return redirect(url_for("ders_detay", ders_id=kayit["course_id"],
                             acik=not_id, _anchor=f"not-{not_id}"))
 
+
+
+@app.route("/not/<int:not_id>/sorular", methods=["POST"])
+@login_required
+def not_soru_uret(not_id):
+    user_id = session["user_id"]
+    kayit = not_getir(not_id, user_id)
+    if kayit is None:
+        abort(404)
+
+    icerik = (kayit["content"] or "").strip()
+    if not icerik:
+        flash("Bu notun içeriği boş, soru hazırlanacak bir şey yok.")
+    else:
+        try:
+            sorular = ai.soru_uret(f"Başlık: {kayit['title']}\n\n{icerik}")
+            baglanti = get_db()
+            baglanti.execute(
+                "UPDATE notes SET questions = ? WHERE id = ? AND user_id = ?",
+                (sorular, not_id, user_id))
+            baglanti.commit()
+        except ai.AIHatasi as hata:
+            flash(str(hata))
+
+    return redirect(url_for("ders_detay", ders_id=kayit["course_id"],
+                            acik=not_id, _anchor=f"not-{not_id}"))
 
 @app.route("/ai_sohbet")
 @login_required

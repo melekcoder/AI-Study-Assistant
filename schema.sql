@@ -24,6 +24,7 @@ course_id INTEGER NOT NULL,
 title TEXT NOT NULL,
 content TEXT,
 summary TEXT,
+questions TEXT,
 created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
 FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
 FOREIGN KEY (course_id) REFERENCES courses(id) ON DELETE CASCADE

@@ -13,6 +13,13 @@ OZET_TALIMATI = (
     "Markdown kullanma: yıldız (*) veya başlık işareti (#) yazma. "
     "Notta olmayan bilgi ekleme."
 )
+SORU_TALIMATI = (
+    "Sen öğrencilerin sınava hazırlanmasına yardım eden bir çalışma asistanısın. "
+    "Sana verilen ders notundan Türkçe 3 kısa sınav sorusu hazırla ve her birinin altına kısa cevabını yaz. "
+    "Biçim şöyle olsun: 'Soru 1: ...' satırı, altında 'Cevap: ...' satırı, sonra bir boş satır. "
+    "Markdown kullanma: yıldız (*) veya başlık işareti (#) yazma. "
+    "Sadece notta geçen bilgileri sor."
+)
 
 _istemci = None
 
@@ -31,14 +38,14 @@ def _istemci_getir():
     return _istemci
 
 
-def ozetle(metin):
+def _sor(metin, talimat):
     model = os.environ.get("GEMINI_MODEL", VARSAYILAN_MODEL)
     try:
         yanit = _istemci_getir().models.generate_content(
             model=model,
             contents=metin,
              config=types.GenerateContentConfig(
-            system_instruction=OZET_TALIMATI,
+            system_instruction=talimat,
             thinking_config=types.ThinkingConfig(thinking_level=types.ThinkingLevel.LOW),
             ),
         )
@@ -51,10 +58,18 @@ def ozetle(metin):
     except Exception:
         raise AIHatasi("Yapay zekâya ulaşılamadı ya da cevap çok uzun sürdü. Tekrar dene.")
 
-    ozet = (yanit.text or "").strip()
-    if not ozet:
-        raise AIHatasi("Yapay zekâ bu not için özet üretemedi.")
-    return ozet
+    cevap = (yanit.text or "").strip()
+    if not cevap:
+        raise AIHatasi("Yapay zekâ bu not için bir cevap üretemedi.")
+    return cevap
+
+
+def ozetle(metin):
+    return _sor(metin, OZET_TALIMATI)
+
+
+def soru_uret(metin):
+    return _sor(metin, SORU_TALIMATI)
 
 
 if __name__ == "__main__":
@@ -66,3 +81,5 @@ if __name__ == "__main__":
         "tepkimeler tilakoit zarında, Calvin döngüsü ise stromada olur."
     )
     print(ozetle(ornek))
+    print()
+    print(soru_uret(ornek))
