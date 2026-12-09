@@ -148,6 +148,7 @@ def dashboard():
     ozet_sayisi = baglanti.execute(
         "SELECT COUNT(summary) FROM notes WHERE user_id = ?",
         (user_id,)).fetchone()[0]
+    
     # Tablo: en son çalışılan 5 ders
     son_dersler = baglanti.execute(
         """
@@ -166,6 +167,7 @@ def dashboard():
     istatistikler = {
         "aktif_ders": ozet["ders_sayisi"],
         "toplam_not": not_sayisi,
+        "ai_ozet": ozet_sayisi,
         "ort_ilerleme": int(ozet["ort_ilerleme"]),
     }
     return render_template("dashboard.html", istatistik=istatistikler,
