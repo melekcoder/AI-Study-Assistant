@@ -20,6 +20,11 @@ SORU_TALIMATI = (
     "Markdown kullanma: yıldız (*) veya başlık işareti (#) yazma. "
     "Sadece notta geçen bilgileri sor."
 )
+SOHBET_TALIMATI = (
+    "Sen öğrencilere ders çalışmada yardım eden, sabırlı bir yapay zekâ asistanısın. "
+    "Türkçe, açık ve kısa cevaplar ver; konuyu gerektiğinde basit bir örnekle anlat. "
+    "Markdown kullanma: yıldız (*) veya başlık işareti (#) yazma."
+)
 
 _istemci = None
 
@@ -71,6 +76,14 @@ def ozetle(metin):
 def soru_uret(metin):
     return _sor(metin, SORU_TALIMATI)
 
+def sohbet(gecmis):
+    """gecmis: [{"role": "user" ya da "model", "content": "..."}, ...]
+    Listenin son elemanı kullanıcının yeni mesajı olmalı."""
+    mesajlar = [
+        types.Content(role=m["role"], parts=[types.Part(text=m["content"])])
+        for m in gecmis
+    ]
+    return _sor(mesajlar, SOHBET_TALIMATI)
 
 if __name__ == "__main__":
     from dotenv import load_dotenv
@@ -80,6 +93,14 @@ if __name__ == "__main__":
         "glikoz ve oksijen üretmesidir. Kloroplastlarda gerçekleşir. Işığa bağımlı "
         "tepkimeler tilakoit zarında, Calvin döngüsü ise stromada olur."
     )
+
+    
     print(ozetle(ornek))
     print()
     print(soru_uret(ornek))
+    print()
+    print(sohbet([
+        {"role": "user", "content": "Fotosentez nerede gerçekleşir?"},
+        {"role": "model", "content": "Kloroplastlarda gerçekleşir."},
+        {"role": "user", "content": "Peki orada hangi pigment bulunur?"},
+    ]))

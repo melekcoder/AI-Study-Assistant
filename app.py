@@ -398,29 +398,61 @@ def not_soru_uret(not_id):
     return redirect(url_for("ders_detay", ders_id=kayit["course_id"],
                             acik=not_id, _anchor=f"not-{not_id}"))
 
-@app.route("/ai_sohbet")
+@app.route("/ai_sohbet", methods=["GET", "POST"])
 @login_required
 def ai_sohbet():
-    ornek_konusma = [
-        {
-            "gonderen": "kullanici",
-            "metin": "Selam! Bugün C++ dersindeki Polimorfizm konusunu anlamadım, kısaca özetler misin?"
-        },
-        {
-            "gonderen": "yapay_zeka",
-            "metin": f"Selam {session['username']}! Tabii ki. Polimorfizm (Çok Biçimlilik), aynı isimdeki bir fonksiyonun farklı sınıflarda (class) farklı işler yapabilmesidir. Örneğin; 'sesCikar()' fonksiyonu Kedi sınıfında 'Miyav', Köpek sınıfında 'Hav' çıktısı verir. Kod tekrarını önler!"
-        },
-        {
-            "gonderen": "kullanici",
-            "metin": "Süper anladım, teşekkürler! Peki Fizik 1 sınavı için formül kağıdı hazırlayabilir miyiz?"
-        },
-        {
-            "gonderen": "yapay_zeka",
-            "metin": "Harika bir fikir! Newton Kanunları ve Mekanik konularını kapsayan şık bir formül özetini 'Derslerim' sayfasına şimdiden ekledim, oradan inceleyebilirsin. 🚀"
-        }
-    ]
-    return render_template("ai_sohbet.html", sohbet_gecmisi=ornek_konusma)
+    user_id = session["user_id"]
+    baglanti = get_db()
 
+    if request.method == "POST":
+        soru = request.form.get("soru", "").strip()
+        if not soru:
+            flash("Boş mesaj gönderilemez.")
+        elif len(soru) > 2000:
+            flash("Mesaj en fazla 2000 karakter olabilir.")
+        else:
+            # Yapay zekâ önceki konuşmayı hatırlasın diye son 10 mesajı da gönderiyoruz
+            son_mesajlar = baglanti.execute(
+                """
+                SELECT role, content FROM (
+                    SELECT id, role, content FROM messages
+                    WHERE user_id = ?
+                    ORDER BY id DESC
+                    LIMIT 10
+                )
+                ORDER BY id
+                """,
+                (user_id,)).fetchall()
+            gecmis = [dict(m) for m in son_mesajlar]
+            gecmis.append({"role": "user", "content": soru})
+
+            try:
+                cevap = ai.sohbet(gecmis)
+                baglanti.execute(
+                    "INSERT INTO messages (user_id, role, content) VALUES (?, 'user', ?)",
+                    (user_id, soru))
+                baglanti.execute(
+                    "INSERT INTO messages (user_id, role, content) VALUES (?, 'model', ?)",
+                    (user_id, cevap))
+                baglanti.commit()
+            except ai.AIHatasi as hata:
+                flash(str(hata))
+
+        return redirect(url_for("ai_sohbet"))
+
+    mesajlar = baglanti.execute(
+        "SELECT role, content FROM messages WHERE user_id = ? ORDER BY id",
+        (user_id,)).fetchall()
+    return render_template("ai_sohbet.html", mesajlar=mesajlar)
+
+
+@app.route("/ai_sohbet/temizle", methods=["POST"])
+@login_required
+def sohbet_temizle():
+    baglanti = get_db()
+    baglanti.execute("DELETE FROM messages WHERE user_id = ?", (session["user_id"],))
+    baglanti.commit()
+    return redirect(url_for("ai_sohbet"))
 
 if __name__ == "__main__":
     debug_modu = os.environ.get("FLASK_DEBUG") == "1"

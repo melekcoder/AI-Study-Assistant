@@ -8,7 +8,7 @@
         
         .SohbetAlani { flex: 1; background-color: #16122c; border: 1px solid rgba(138, 43, 226, 0.2); border-radius: 12px; padding: 20px; overflow-y: auto; margin-bottom: 20px; }
         .MesajSatiri { display: block; margin-bottom: 15px; clear: both; }
-        .Mesaj { padding: 12px 16px; border-radius: 15px; max-width: 70%; display: inline-block; word-wrap: break-word; }
+        .Mesaj { padding: 12px 16px; border-radius: 15px; max-width: 70%; display: inline-block; word-wrap: break-word; white-space: pre-wrap; }
         
       
         .KullaniciMesaj { background-color: #8a2be2; color: #ffffff; float: right; border-bottom-right-radius: 2px; }
@@ -20,24 +20,48 @@
         .GirdiAlani input { flex: 1; background-color: transparent; border: none; color: #ffffff; padding: 10px; outline: none; }
         .GirdiAlani button { background-color: #a40ae0; color: white; border: none; padding: 10px 25px; border-radius: 8px; font-weight: bold; cursor: pointer; }
         .GirdiAlani button:hover { background-color: #8a2be2; }
+        .SohbetUst { display: flex; justify-content: space-between; align-items: flex-start; }
+        .BtnTemizle { background: transparent; border: 1px solid rgba(255, 255, 255, 0.3); color: #b5b3bc; padding: 6px 14px; border-radius: 8px; font-size: 13px; cursor: pointer; }
+        .BtnTemizle:hover { background-color: #231c44; color: #ffffff; }
+        .BosSohbet { color: #b5b3bc; text-align: center; margin-top: 40px; }
     {% endblock %}
 
 {% block icerik %}
-            <h2 class="mb-1">🤖 AI Ders Asistanı</h2>
-            <p class="text-muted mb-3">Anlamadığın konuları sor, senin için özetlesin veya sorularını çözsün.</p>
-            
-            <div class="SohbetAlani">
-                {% for mesaj in sohbet_gecmisi %}
-                <div class="MesajSatiri">
-                    <div class="Mesaj {% if mesaj.gonderen == 'kullanici' %}KullaniciMesaj{% else %}AiMesaj{% endif %}">
-                        {{ mesaj.metin }}
-                    </div>
+            <div class="SohbetUst">
+                <div>
+                    <h2 class="mb-1">🤖 AI Ders Asistanı</h2>
+                    <p class="text-muted mb-3">Anlamadığın konuları sor, senin için özetlesin veya sorularını çözsün.</p>
                 </div>
+                {% if mesajlar %}
+                <form action="{{ url_for('sohbet_temizle') }}" method="POST"
+                      onsubmit="return confirm('Bütün sohbet geçmişi silinecek. Emin misin?');">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="BtnTemizle">🗑️ Sohbeti temizle</button>
+                </form>
+                {% endif %}
+            </div>
+
+            <div class="SohbetAlani">
+                {% for mesaj in mesajlar %}
+                <div class="MesajSatiri">
+                    <div class="Mesaj {% if mesaj.role == 'user' %}KullaniciMesaj{% else %}AiMesaj{% endif %}">{{ mesaj.content }}</div>
+                </div>
+                {% else %}
+                <div class="BosSohbet">Henüz mesaj yok. Aşağıya bir soru yazarak başla! 👇</div>
                 {% endfor %}
             </div>
 
-            <div class="GirdiAlani">
-                <input type="text" placeholder="Yapay zekaya bir soru sor... (Örn: C++ Polimorfizm nedir?)">
-                <button>Gönder</button>
-            </div>
-       {% endblock %}
+            <form class="GirdiAlani" action="{{ url_for('ai_sohbet') }}" method="POST"
+                  onsubmit="this.querySelector('button').disabled = true; this.querySelector('button').textContent = '⏳';">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="text" name="soru" maxlength="2000" required autofocus autocomplete="off"
+                       placeholder="Yapay zekaya bir soru sor... (Örn: C++ Polimorfizm nedir?)">
+                <button type="submit">Gönder</button>
+            </form>
+
+            <script>
+                // Sayfa açılınca sohbetin en altına (en yeni mesaja) kaydır
+                const sohbetAlani = document.querySelector(".SohbetAlani");
+                sohbetAlani.scrollTop = sohbetAlani.scrollHeight;
+            </script>
+{% endblock %}
