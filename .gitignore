@@ -4,3 +4,4 @@ database.db
 .env
 venv/
 .venv/
+.pytest_cache/
